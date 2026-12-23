@@ -1,0 +1,12 @@
+<h2>Reports on {{ day|dmy }}</h2>
+{% if future %}<p class="muted">This date is still to come.</p>
+{% else %}
+  {% for p in rows %}
+  <div class="person">
+    <div class="row between"><strong>{{ p.name }}</strong><span class="badge {{ 'completed' if p.sent else 'late-badge' }}">{{ 'Submitted' if p.sent else 'Not submitted' }}</span></div>
+    {% for r in p.rows %}
+      <p><b>{{ r.task or 'General work' }}</b> <span class="muted">{{ r.department or '' }}{% if r.hours is not none %}, {{ r.hours }} h{% endif %}{% if r.status %}, {{ r.status }}{% endif %}</span><br><span class="pre">{{ r.work_done }}</span></p>
+    {% else %}{% if p.sent %}<p class="muted">Reported in another department.</p>{% endif %}{% endfor %}
+  </div>
+  {% else %}<p class="muted">No reports for this date.</p>{% endfor %}
+{% endif %}

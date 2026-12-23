@@ -1,0 +1,20 @@
+<label>Title <input name="title" required maxlength="200" value="{{ t.title if t else '' }}"></label>
+<label>Department
+  <select name="department_id" required data-department>
+    <option value="">Select department</option>
+    {% for d in my_departments %}<option value="{{ d.id }}" {{ 'selected' if (t and t.department_id == d.id) or (not t and my_departments|length == 1) }}>{{ d.name }}</option>{% endfor %}
+  </select></label>
+<label>Assign to
+  <select name="assigned_to" required data-people>
+    <option value="">Select person</option>
+    {% for u in people %}<option value="{{ u.id }}" data-depts="{{ u.departments|join(' ') }}" {{ 'selected' if t and t.assigned_to == u.id }}>{{ u.full_name }}</option>{% endfor %}
+  </select></label>
+<label>Location
+  <select name="location_id" required>
+    <option value="">Select location</option>
+    {% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if t and t.location_id == l.id }}>{{ l.name }}</option>{% endfor %}
+  </select></label>
+<label>Priority <select name="priority">{% for p in PRIORITIES %}<option {{ 'selected' if p == (t.priority if t else 'Medium') }}>{{ p }}</option>{% endfor %}</select></label>
+<label>Assigned date <input type="date" name="assigned_date" required value="{{ (t.assigned_date or '') if t else today }}"></label>
+<label>Due date <input type="date" name="due_date" value="{{ (t.due_date or '') if t else '' }}"></label>
+<label class="wide">Details <textarea name="description" rows="3" maxlength="4000">{{ t.description if t else '' }}</textarea></label>

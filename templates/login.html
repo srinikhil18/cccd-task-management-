@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<form method="post" class="loginform">
+  <h1>Log in</h1>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Username <input name="username" required autofocus autocomplete="username"></label>
+  <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+  <button>Log in</button>
+</form>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="{{ url_for('tasks') }}">‹ All assignments</a></p>
+<section class="card">
+  <div class="row between"><h1>{{ t.title }}</h1><span class="badge {{ t.status|replace(' ','-')|lower }}">{{ t.status }}</span></div>
+  <p class="pre">{{ t.description }}</p>
+  <p><strong>Assigned to:</strong> {{ t.assignee }} · <strong>By:</strong> {{ t.creator }}<br>
+     <strong>Department:</strong> {{ t.department or '—' }} · <strong>Assigned date:</strong> {{ t.assigned_date|dmy }}<br>
+     <strong>Location:</strong> {{ t.location }} · <strong>Priority:</strong> {{ t.priority }} · <strong>Due:</strong> {{ t.due_date|dmy }}</p>
+</section>
+{% if mine or manage %}
+<section class="card">
+  <h2>Timeline</h2>
+  <form method="post" action="{{ url_for('timeline', task_id=t.id) }}" class="filters">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Start <input type="date" name="start_date" required value="{{ t.start_date or '' }}"></label>
+    <label>Target finish <input type="date" name="target_date" required value="{{ t.target_date or '' }}"></label>
+    <button>Save timeline</button>
+  </form>
+</section>
+{% endif %}
+{% if mine and not admin %}
+<section class="card">
+  <h2>Today's report</h2>
+  <form method="post" action="{{ url_for('submit_report', task_id=t.id) }}" class="grid">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="wide">Work done <textarea name="work_done" rows="3" required maxlength="{{ REPORT_LIMIT }}" data-count></textarea></label>
+    <label>Hours <input type="number" name="hours" min="0" max="24" step="0.5"></label>
+    <label>Status <select name="status">{% for s in STATUSES %}<option {{ 'selected' if s == t.status }}>{{ s }}</option>{% endfor %}</select></label>
+    <button>Submit report</button>
+  </form>
+</section>
+{% endif %}
+<section class="card scroll">
+  <h2>Report history</h2>
+  {% if history %}
+  <table><tr><th>Date</th><th>By</th><th>Work done</th><th>Hours</th><th>Status</th></tr>
+  {% for r in history %}<tr><td>{{ r.report_date|dmy }}</td><td>{{ r.person }}</td><td class="pre">{{ r.work_done }}</td><td>{{ r.hours if r.hours is not none else '' }}</td><td>{{ r.status }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="muted">No reports yet.</p>{% endif %}
+</section>
+{% if manage %}
+<details class="card">
+  <summary>Edit or reassign</summary>
+  <form method="post" action="{{ url_for('edit_task', task_id=t.id) }}" class="grid">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% include "_taskfields.html" %}
+    <button>Save changes</button>
+  </form>
+  {% if admin %}
+  <form method="post" action="{{ url_for('delete_task', task_id=t.id) }}" onsubmit="return confirm('Delete this task?')">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">Delete task</button>
+  </form>
+  {% endif %}
+</details>
+{% endif %}
+{% endblock %}

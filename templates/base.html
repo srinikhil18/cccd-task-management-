@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Task Manager{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set _ %}{% block body %}{% endblock %}{% endset %}
+{% macro flashes() %}{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="status">{{ msg }}</div>{% endfor %}{% endmacro %}
+{% if not me %}
+<div class="signin">
+  <div class="brandpanel">
+    <img src="{{ url_for('static', filename='img/logo-white.png') }}" alt="Company logo">
+    <p>Task Manager</p>
+    <span>Assign work, report daily, see every location.</span>
+  </div>
+  <main>{{ flashes() }}{{ self.body() }}</main>
+</div>
+{% else %}
+{% set ep = request.endpoint %}
+<div class="shell">
+  <aside class="side" id="side">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <img src="{{ url_for('static', filename='img/logo-white.png') }}" alt="">
+      <span><strong>Task Manager</strong><small>Work management portal</small></span>
+    </a>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'on' if ep == 'dashboard' }}">Dashboard</a>
+      <a href="{{ url_for('tasks') }}" class="{{ 'on' if ep in ('tasks','task') }}">Task assignment</a>
+      <a href="{{ url_for('reports') }}" class="{{ 'on' if ep == 'reports' }}">Work reports</a>
+      <a href="{{ url_for('kpi') }}" class="{{ 'on' if ep == 'kpi' }}">KPI</a>
+      {% if admin %}<a href="{{ url_for('users') }}" class="{{ 'on' if ep == 'users' }}">Users and roles</a>{% endif %}
+      <a href="{{ url_for('password') }}" class="{{ 'on' if ep == 'password' }}">Settings</a>
+    </nav>
+  </aside>
+  <div class="content">
+    <header class="top">
+      <button class="menu ghost" type="button" aria-controls="side" onclick="document.body.classList.toggle('open')">Menu</button>
+      <a class="icon" href="{{ url_for('tasks') }}" title="Open tasks" aria-label="{{ badges.open }} open tasks">
+        <svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM9 5H6v16h12V5h-3M9 11h6M9 15h6"/></svg>{% if badges.open %}<b>{{ badges.open }}</b>{% endif %}</a>
+      <a class="icon" href="{{ url_for('tasks', status='Overdue') }}" title="Overdue tasks" aria-label="{{ badges.overdue }} overdue tasks">
+        <svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/></svg>{% if badges.overdue %}<b>{{ badges.overdue }}</b>{% endif %}</a>
+      {% if ep == 'dashboard' and department_choices|length > 1 %}
+      <form method="post" action="{{ url_for('select_department') }}" class="top-department-switch">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label for="active-department">Department</label>
+        <select id="active-department" name="department" data-auto-submit>
+          <option value="">All departments</option>
+          {% for d in department_choices %}
+          <option value="{{ d.id }}" {{ 'selected' if active_department_id == d.id }}>{{ d.name }} — {{ department_roles[d.id] }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      {% endif %}
+      <span class="who"><strong>{{ me.full_name }}</strong><small>{{ my_roles }}</small></span>
+      <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="ghost">Log out</button></form>
+    </header>
+    <main>{{ flashes() }}
+      {% if reminder is not none %}<div class="flash reminder" role="alert" data-wait="{{ reminder }}" {{ 'hidden' if reminder > 0 }}>You have not sent today's report yet. <a href="{{ url_for('dashboard', report=1) }}">Submit daily report</a></div>{% endif %}
+      {{ self.body() }}</main>
+  </div>
+</div>
+{% endif %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block body %}
+{% macro deptpickers(current) %}
+  {% for d in departments %}{% if d.active or d.id in current %}
+  <label>{{ d.name }}
+    <select name="dept_{{ d.id }}"><option value="">Not a member</option>{% for r in DEPT_ROLES %}<option {{ 'selected' if current.get(d.id) == r }}>{{ r }}</option>{% endfor %}</select></label>
+  {% endif %}{% endfor %}
+{% endmacro %}
+{% macro role_summary(user, current) -%}
+  {%- if user.role == 'Admin' -%}Admin
+  {%- else -%}
+    {%- for d in departments if d.id in current -%}{{ current[d.id] }} in {{ d.name }}{{ ', ' if not loop.last }}
+    {%- else -%}No department
+    {%- endfor -%}
+  {%- endif -%}
+{%- endmacro %}
+<h1>Users and roles</h1>
+<p class="muted">Choose a role for each department. One person can be a User in one and a Manager in another.</p>
+<details class="card" open>
+  <summary>Add person</summary>
+  <form method="post" class="grid">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Full name <input name="full_name" required></label>
+    <label>Username <input name="username" required autocomplete="off"></label>
+    <label>Temporary password <input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+    <label class="check"><input type="checkbox" name="admin"> Company Admin (sees everything)</label>
+    <div class="wide depts">{{ deptpickers({}) }}</div>
+    <button>Add person</button>
+  </form>
+</details>
+<section class="card people-card">
+  <h2>People</h2>
+  <div class="people-search">
+    <label for="people-query">Search by name, username, role or department</label>
+    <div class="row">
+      <input id="people-query" type="search" data-people-query placeholder="Search people">
+      <button type="button" data-people-search>Search</button>
+      <button type="button" class="ghost" data-people-clear>Clear</button>
+    </div>
+  </div>
+  <p class="muted" data-people-count aria-live="polite">{{ users|length }} people</p>
+  <div class="scroll people-table-wrap">
+    <table class="people-table">
+      <thead><tr><th>Person</th><th>Username</th><th>Department roles</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        {% set current = roles.get(u.id, {}) %}
+        {% set person_roles = role_summary(u, current) %}
+        <tr class="people-row" data-people-row
+            data-search="{{ u.full_name }} {{ u.username }} {{ person_roles }} {{ 'active' if u.active else 'inactive' }}">
+          <td data-label="Person">
+            <button type="button" class="person-toggle ghost" data-person-toggle
+                    aria-expanded="false" aria-controls="person-details-{{ u.id }}">{{ u.full_name }}</button>
+          </td>
+          <td data-label="Username">{{ u.username }}</td>
+          <td data-label="Department roles">{{ person_roles }}</td>
+          <td data-label="Status">{{ 'Active' if u.active else 'Inactive' }}</td>
+        </tr>
+        <tr class="person-details-row" id="person-details-{{ u.id }}" data-person-details hidden>
+          <td colspan="4">
+            <form method="post" action="{{ url_for('update_user', user_id=u.id) }}" class="grid">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <label class="check"><input type="checkbox" name="admin" {{ 'checked' if u.role == 'Admin' }}> Company Admin</label>
+              <label class="check"><input type="checkbox" name="active" {{ 'checked' if u.active }}> Active</label>
+              <label>New password (optional) <input type="password" name="password" minlength="8" autocomplete="new-password"></label>
+              <div class="wide depts">{{ deptpickers(current) }}</div>
+              <button>Save</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted" data-people-empty hidden>No people match that search.</p>
+  </div>
+</section>
+<div class="two">
+{% for title, items, endpoint in [('Departments', departments, 'edit_departments'), ('Locations', locations, 'locations')] %}
+<section class="card">
+  <h2>{{ title }}</h2>
+  {% for l in items %}
+  <form method="post" action="{{ url_for(endpoint) }}" class="row between loc">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="toggle" value="{{ l.id }}">
+    <span class="{{ '' if l.active else 'muted' }}">{{ l.name }}{{ '' if l.active else ' (hidden)' }}</span>
+    <button class="ghost">{{ 'Hide' if l.active else 'Show' }}</button>
+  </form>
+  {% endfor %}
+  <form method="post" action="{{ url_for(endpoint) }}" class="filters">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>New name <input name="name" required maxlength="100"></label><button>Add</button>
+  </form>
+</section>
+{% endfor %}
+</div>
+{% endblock %}

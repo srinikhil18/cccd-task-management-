@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="pagehead">
+  <div>
+    <p class="over">Overview</p>
+    <h1>Dashboard</h1>
+    <p class="muted">{{ "Your team's tasks and daily reports in one place." if staff else 'Your tasks and daily reports.' }}</p>
+  </div>
+  <div class="row actions"><span class="muted">{{ today|dmy }}</span>
+    {% if can_assign %}<a class="btn" href="{{ url_for('tasks', new=1) }}">Add new assignment</a>{% endif %}
+    {% if can_report %}<button type="button" data-open="report-dialog">Submit daily report</button>
+    <a class="btn ghost" href="{{ url_for('reports') }}">View daily reports</a>{% endif %}
+    <a class="btn ghost" href="{{ url_for('tasks', status='Pending') }}">View pending tasks</a></div>
+</div>
+
+<div class="cards">
+  <div class="card stat hero">
+    <img src="{{ url_for('static', filename='img/logo-white.png') }}" alt="">
+    <small>{{ "Today's reports" if staff else 'Your report today' }}</small>
+    <b>{% if staff %}{{ today_done }} of {{ team }}{% else %}{{ 'Sent' if today_done else 'Not sent' }}{% endif %}</b>
+    <div class="meter"><span style="width:{{ (today_done * 100 / team)|round if team else 0 }}%"></span></div>
+    <em>{% if staff %}{{ team - today_done }} still to report{% else %}{{ 'Thank you' if today_done else 'Use Submit daily report' }}{% endif %}</em>
+  </div>
+  <div class="card stat"><small>{{ 'Tasks assigned' if staff else 'My tasks' }}</small><b>{{ total }}</b><em>All time</em></div>
+  <div class="card stat good"><small>Completed</small><b>{{ completed }}</b><em>{{ (completed * 100 / total)|round|int if total else 0 }}% of assigned</em></div>
+  <div class="card stat bad"><small>Overdue</small><b>{{ badges.overdue }}</b><em>Past their due date</em></div>
+</div>
+<div class="strip">
+  <div><span>{{ 'Users' if staff else 'Open tasks' }}</span><b>{{ team if staff else badges.open }}</b></div>
+  <div><span>In progress</span><b>{{ in_progress }}</b></div>
+  <div><span>Pending</span><b>{{ pending }}</b></div>
+  <div><span>Due in next 7 days</span><b>{{ due_soon }}</b></div>
+</div>
+
+<div class="split">
+  <div>
+    <h2 class="section">Report calendar</h2>
+    <section class="card">
+      <div class="row between">
+        <a class="btn ghost" href="{{ url_for('dashboard', year=prev.year, month=prev.month) }}" aria-label="Previous month">‹</a>
+        <h3>{{ title_month }}</h3>
+        <a class="btn ghost" href="{{ url_for('dashboard', year=nxt.year, month=nxt.month) }}" aria-label="Next month">›</a>
+      </div>
+      <div class="cal">
+        {% for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}<div class="dow">{{ d }}</div>{% endfor %}
+        {% for wk in grid %}{% for c in wk %}
+          {% if c.in_month %}
+          <a class="day {{ c.color }} {{ 'sel' if c.date.isoformat() == today }}" href="{{ url_for('day_report', day=c.date.isoformat()) }}" data-day aria-label="Reports on {{ c.date.isoformat()|dmy }}">
+            <b>{{ c.date.day }}</b>
+            {% if c.color %}<small>{% if staff %}{{ c.done }}/{{ c.total }}{% else %}{{ 'Sent' if c.done else 'Missing' }}{% endif %}</small>{% endif %}
+          </a>
+          {% else %}<div></div>{% endif %}
+        {% endfor %}{% endfor %}
+      </div>
+      <p class="legend">
+        {% if staff %}<i class="green"></i> All reported <i class="yellow"></i> Some missing <i class="red"></i> Nobody reported
+        {% else %}<i class="green"></i> You reported <i class="red"></i> No report{% endif %}
+      </p>
+      <p class="muted">Select a date to see its reports.</p>
+    </section>
+  </div>
+  <div id="notes">
+    <h2 class="section">Task notes</h2>
+    <div class="notes">
+    {% for n in notes %}
+      <a class="note {{ n.status|replace(' ','-')|lower }}" href="{{ url_for('task', task_id=n.task_id) }}">
+        <span>{{ n.message }}</span>
+        <small>{{ n.assignee }}, {{ n.created_at|dmy }}</small>
+        <span class="badge {{ n.status|replace(' ','-')|lower }}">{{ n.status }}</span>
+      </a>
+    {% else %}<p class="muted">Notes appear here when a task is assigned.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<h2 class="section">Work activity</h2>
+<div class="two">
+  <section class="card">
+    <h3>Daily reports</h3><p class="muted">Last 7 days</p>
+    <div class="chart">
+      {% for d in week %}<div><em>{{ d.done }}</em><span style="height:{{ (d.done * 110 / d.total)|round|int if d.total else 0 }}px"></span><small>{{ d.label }}</small></div>{% endfor %}
+    </div>
+  </section>
+  <section class="card">
+    <h3>Completion by location</h3><p class="muted">Completed out of assigned</p>
+    {% for name, v in places %}
+      <div class="place"><span>{{ name }}</span><b>{{ v[0] }} of {{ v[1] }}</b><div class="bar"><span style="width:{{ (v[0] * 100 / v[1])|round|int }}%"></span></div></div>
+    {% else %}<p class="muted">No tasks assigned yet.</p>{% endfor %}
+  </section>
+</div>
+<dialog id="day-dialog"><form method="dialog" class="close"><button class="ghost">Close</button></form><div id="day-body"></div></dialog>
+{% if can_report %}
+<dialog id="report-dialog" {{ 'data-autoopen' if request.args.report }}>
+  <h2>Submit daily report</h2>
+  <form method="post" action="{{ url_for('daily_report') }}" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Report about
+      <select name="about" required>
+        {% for t in my_open %}<option value="task:{{ t.id }}">{{ t.title }} ({{ t.department }})</option>{% endfor %}
+        {% for d in my_departments_all %}<option value="dept:{{ d.id }}">General work: {{ d.name }}</option>{% endfor %}
+      </select></label>
+    <label>Work done <textarea name="work_done" rows="4" required maxlength="{{ REPORT_LIMIT }}" data-count></textarea></label>
+    <label>Hours <input type="number" name="hours" min="0" max="24" step="0.5"></label>
+    <label>Task status <select name="status"><option value="">Leave unchanged</option>{% for s in STATUSES %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <div class="row"><button>Submit report</button><button type="button" class="ghost" data-close>Cancel</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}

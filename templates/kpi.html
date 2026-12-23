@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ 'KPI Dashboard' if staff else 'My KPIs' }}</h1>
+<div class="stats">
+  {% for label, value in [('Tasks assigned', all.total), ('Completed', all.done), ('In progress', all.progress), ('Pending', all.pending), ('Overdue', all.overdue), ('Completion rate', all.rate ~ '%')] %}
+  <div class="card stat"><small>{{ label }}</small><b>{{ value }}</b></div>
+  {% endfor %}
+</div>
+{% for heading, data in [('By department', by_department), ('By person', by_user), ('By location', by_location)] %}
+<section class="card scroll">
+  <h2>{{ heading }}</h2>
+  <table><tr><th>Name</th><th>Assigned</th><th>Completed</th><th>In progress</th><th>Pending</th><th>Overdue</th><th>Completion</th></tr>
+  {% for name, k in data %}
+    <tr><td>{{ name }}</td><td>{{ k.total }}</td><td>{{ k.done }}</td><td>{{ k.progress }}</td><td>{{ k.pending }}</td><td>{{ k.overdue }}</td>
+    <td><div class="bar"><span style="width:{{ k.rate }}%"></span></div> {{ k.rate }}%</td></tr>
+  {% else %}<tr><td colspan="7" class="muted">No tasks yet.</td></tr>{% endfor %}
+  </table>
+</section>
+{% endfor %}
+{% endblock %}

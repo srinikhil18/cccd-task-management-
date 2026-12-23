@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Task Assignment</h1>
+{% if can_assign %}
+<details class="card" {{ 'open' if open_form }}>
+  <summary>Add new assignment</summary>
+  {% if not people %}<p>Add people to your department under Users and roles first.</p>{% endif %}
+  <form method="post" action="{{ url_for('create_task') }}" class="grid">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% set t = None %}{% include "_taskfields.html" %}
+    <button>Assign task</button>
+  </form>
+</details>
+{% endif %}
+<form class="card filters">
+  {% if staff %}<label>Person <select name="user"><option value="">All</option>{% for id, name in filter_people %}<option value="{{ id }}" {{ 'selected' if f.user == id }}>{{ name }}</option>{% endfor %}</select></label>{% endif %}
+  <label>Department <select name="department"><option value="">All</option>{% for d in all_departments %}<option value="{{ d.id }}" {{ 'selected' if f.department == d.id }}>{{ d.name }}</option>{% endfor %}</select></label>
+  <label>Location <select name="location"><option value="">All</option>{% for l in all_locations %}<option value="{{ l.id }}" {{ 'selected' if f.location == l.id }}>{{ l.name }}</option>{% endfor %}</select></label>
+  <label>Status <select name="status"><option value="">All</option>{% for s in FILTERS %}<option {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}</select></label>
+  <button>Filter</button>
+  <a class="btn ghost" href="{{ url_for('tasks') }}">Clear</a>
+</form>
+{% for group in grouped %}
+<section class="card scroll">
+  <h2>{{ group.name }} <span class="muted">({{ group['items']|length }})</span></h2>
+  {% if group['items'] %}
+  <table>
+    <tr><th>Task</th><th>Department</th><th>Location</th><th>Priority</th><th>Assigned date</th><th>Due</th><th>Timeline</th><th>Status</th></tr>
+    {% for t in group['items'] %}
+    <tr>
+      <td><a href="{{ url_for('task', task_id=t.id) }}">{{ t.title }}</a></td>
+      <td>{{ t.department or '—' }}</td><td>{{ t.location }}</td><td>{{ t.priority }}</td>
+      <td>{{ t.assigned_date|dmy }}</td>
+      <td class="{{ 'late' if t.due_date and t.due_date < today and t.status != 'Completed' }}">{{ t.due_date|dmy }}</td>
+      <td>{% if t.start_date %}{{ t.start_date|dmy }} to {{ t.target_date|dmy }}{% else %}Not set{% endif %}</td>
+      <td><span class="badge {{ t.status|replace(' ','-')|lower }}">{{ t.status }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No tasks assigned.</p>{% endif %}
+</section>
+{% else %}<p class="card">No tasks found.</p>{% endfor %}
+{% endblock %}
